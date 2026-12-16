@@ -221,3 +221,23 @@ receipt and the key yourself and there is no network step at all.
 
 If the gateway disappears tomorrow, every receipt that has ever been issued is
 still cryptographically verifiable, as long as someone preserved the public key.
+
+## SynOI Security Scan release key
+
+This is the public key for the SynOI Security Scan download. It is not the receipt-signing key.
+
+- minisign key ID: `D510F6482D48E94B`
+- SHA-256 of the public key line: `f888de14bc3404143628ce7497b3d0add82442c694e57ac793ca807cf4eb5fd6`
+
+```
+untrusted comment: minisign public key D510F6482D48E94B
+RWRL6UgtSPYQ1Zgl8dc+IlooRWB1EeuhK0uBamHfvXaBWmBk76JAUKWs
+```
+
+Check a download with:
+
+```
+minisign -V -p stingray-release-ed.pub -m synoi-security-scan-0.1.0.tgz
+```
+
+The download itself is at https://www.synoi.systems/scan/synoi-security-scan-0.1.0.tgz. The signature is the same address with `.minisig` added.
