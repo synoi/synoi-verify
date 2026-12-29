@@ -107,6 +107,15 @@ export {
 } from './bundle'
 
 export {
+  verifyJournalJoin,
+  type JoinJournalEntry,
+  type JoinReceipt,
+  type JoinFailure,
+  type JoinFailureCode,
+  type JournalJoinResult,
+} from './journal-join'
+
+export {
   renderReceiptResult,
   formatReceiptRenderResult,
   renderOracleInput,
