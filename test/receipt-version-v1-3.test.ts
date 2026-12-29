@@ -132,7 +132,7 @@ ok('hosted-v1.3 degraded_rule required, no unsigned display fields',
 // C1 appended hosted-v1.4 (approver-bound) after hosted-v1.3.
 ok('registry hosted ids: v1.0, v1.1, v1.2, v1.3 (then v1.4)',
    JSON.stringify(RECEIPT_VERSION_REGISTRY.filter((e) => e.family === 'hosted-flat').map((e) => e.id)) ===
-   JSON.stringify(['hosted-v1.0', 'hosted-v1.1', 'hosted-v1.2', 'hosted-v1.3', 'hosted-v1.4']))
+   JSON.stringify(['hosted-v1.0', 'hosted-v1.1', 'hosted-v1.2', 'hosted-v1.3', 'hosted-v1.4', 'hosted-v1.6']))
 
 // ── 3. Positive ─────────────────────────────────────────────────────────────
 const r13 = verifyReceiptSignature(v13, sig13, pubPem)
