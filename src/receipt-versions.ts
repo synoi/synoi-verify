@@ -171,6 +171,26 @@ const ENVELOPE_HASH_RE = /^[0-9a-f]{64}$/
 export const GOAL_FIELDS_REFUSED_WHEN_UNSIGNED = ['attribution_envelope_hash', 'goal_id'] as const
 
 /**
+ * Wave 3 fix pass 5 (F4-01): the `schema_version` of a crypto-agile receipt. hosted-v1.7
+ * signs the hosted-v1.6 optional fields plus `alg` and `key_id`, both REQUIRED (goal_id is
+ * optional here). Same lists as synoi-gap schemas/receipt-versions.json.
+ */
+export const HOSTED_V1_7_SCHEMA_VERSION = 'hosted-v1.7' as const
+
+/** Crypto fields REFUSED when a receipt carries them under a version that does not sign them. */
+export const CRYPTO_FIELDS_REFUSED_WHEN_UNSIGNED = ['alg', 'key_id'] as const
+
+/**
+ * Per version: the `alg` values a receipt may name. Mirrors synoi-gateway
+ * src/crypto-agility.ts ALGORITHM_ALLOWLIST (receipt record type). A version not listed
+ * here accepts no alg.
+ */
+const RECEIPT_ALG_ALLOWLIST: Readonly<Record<string, readonly string[]>> = {
+  'hosted-v1.7': ['ed25519+ml-dsa-65'],
+}
+const KNOWN_ALGS: readonly string[] = ['ed25519', 'ed25519+ml-dsa-65']
+
+/**
  * Optional hosted-v1.2 fields reserved for the agent registry: signed when
  * present, absent (or null) when the gateway does not know the agent.
  */
@@ -228,7 +248,7 @@ export interface GapCdroVersionEntry extends VersionEntryBase {
 }
 
 export type ReceiptVersionEntry = HostedFlatVersionEntry | GapCdroVersionEntry
-export type HostedVersionId = 'hosted-v1.0' | 'hosted-v1.1' | 'hosted-v1.2' | 'hosted-v1.3' | 'hosted-v1.4' | 'hosted-v1.6'
+export type HostedVersionId = 'hosted-v1.0' | 'hosted-v1.1' | 'hosted-v1.2' | 'hosted-v1.3' | 'hosted-v1.4' | 'hosted-v1.6' | 'hosted-v1.7'
 
 const OPTIONAL_WITHOUT_DEGRADED = OPTIONAL_FIELDS.filter((f) => f !== 'degraded')
 const FLAT_CANON = 'flat-scalar-jcs: JCS over the present, non-null signed fields, keys sorted, scalars only'
@@ -328,7 +348,7 @@ export const RECEIPT_VERSION_REGISTRY: readonly ReceiptVersionEntry[] = Object.f
     id:                'hosted-v1.6',
     family:            'hosted-flat',
     schema_version:    HOSTED_V1_6_SCHEMA_VERSION,
-    status:            'current',
+    status:            'legacy',
     required_fields:   [...LEGACY_REQUIRED_FIELDS, 'degraded', 'goal_id', 'integrity_grade', 'schema_version'],
     optional_fields:   [...OPTIONAL_WITHOUT_DEGRADED, 'attribution_envelope_hash', 'degraded_reason', 'agent_id', 'owner_oid'],
     degraded_rule:     'required',
@@ -339,7 +359,26 @@ export const RECEIPT_VERSION_REGISTRY: readonly ReceiptVersionEntry[] = Object.f
     description:
       'Goal-bound hosted receipt (Wave 3, Q-17): the hosted-v1.2 field set with goal_id required and ' +
       'attribution_envelope_hash signed when present. A verifier below hosted-v1.6 refuses a receipt ' +
-      'that carries either field, so it can never show such a receipt as goal-bound.',
+      'that carries either field, so it can never show such a receipt as goal-bound. Legacy since ' +
+      'hosted-v1.7: still verifies, but a new receipt is hosted-v1.7.',
+  },
+  {
+    id:                'hosted-v1.7',
+    family:            'hosted-flat',
+    schema_version:    HOSTED_V1_7_SCHEMA_VERSION,
+    status:            'current',
+    required_fields:   [...LEGACY_REQUIRED_FIELDS, 'alg', 'degraded', 'integrity_grade', 'key_id', 'schema_version'],
+    optional_fields:   [...OPTIONAL_WITHOUT_DEGRADED, 'attribution_envelope_hash', 'degraded_reason', 'agent_id', 'approver_oid', 'goal_id', 'owner_oid'],
+    degraded_rule:     'required',
+    display_unsigned:  [],
+    canonicalization:  FLAT_CANON,
+    signature_schemes: FLAT_SIGS,
+    warnings:          [],
+    description:
+      'Crypto-agile hosted receipt (Wave 3 fix pass 5): alg and key_id are signed and required. ' +
+      'Only alg "ed25519+ml-dsa-65" is allowed; an unknown alg, "none" and any downgrade are refused. ' +
+      'goal_id, attribution_envelope_hash and approver_oid are optional. A version below hosted-v1.7 ' +
+      'refuses a receipt that carries alg or key_id.',
   },
   {
     id:                'gap-v2-dsse',
@@ -465,6 +504,15 @@ export function canonicalForEntry(
       )
     }
   }
+  // F4-01: same refusal for alg and key_id under any version that does not sign them.
+  for (const f of CRYPTO_FIELDS_REFUSED_WHEN_UNSIGNED) {
+    if (payload[f] !== undefined && payload[f] !== null && !fields.includes(f)) {
+      throw new Error(
+        `${entry.id}: receipt carries ${f} ${JSON.stringify(payload[f])}, which ${entry.id} does not sign; ` +
+          `refused (a receipt with a signed algorithm is ${HOSTED_V1_7_SCHEMA_VERSION})`,
+      )
+    }
+  }
   for (const key of fields) {
     let val = payload[key]
     if (key === 'degraded') val = signedDegraded(val, entry.degraded_rule, entry.id)
@@ -516,10 +564,24 @@ export function warningsForEntry(payload: Record<string, unknown>, entry: Hosted
  * Returns a reason string on the first violation, or null.
  */
 export function checkVersionSemantics(payload: Record<string, unknown>, entry: HostedFlatVersionEntry): string | null {
-  if (entry.id !== 'hosted-v1.2' && entry.id !== 'hosted-v1.3' && entry.id !== 'hosted-v1.4' && entry.id !== 'hosted-v1.6') return null
-  if (entry.id === 'hosted-v1.6') {
+  if (entry.id !== 'hosted-v1.2' && entry.id !== 'hosted-v1.3' && entry.id !== 'hosted-v1.4' && entry.id !== 'hosted-v1.6' && entry.id !== 'hosted-v1.7') return null
+  if (entry.id === 'hosted-v1.7') {
+    // Algorithm allowlist, same order of checks as synoi-gateway checkAlgorithm.
+    const alg = payload['alg']
+    const allowed = RECEIPT_ALG_ALLOWLIST[entry.id]!
+    if (typeof alg !== 'string' || alg === '') return `${entry.id}: alg is required`
+    if (alg.toLowerCase() === 'none') return `${entry.id}: alg "none" is refused`
+    if (!KNOWN_ALGS.includes(alg)) return `${entry.id}: unknown alg ${JSON.stringify(alg)}`
+    if (!allowed.includes(alg)) {
+      return `${entry.id}: alg ${JSON.stringify(alg)} is not allowed (downgrade refused; allowed: ${allowed.join(', ')})`
+    }
+    const k = payload['key_id']
+    if (typeof k !== 'string' || k === '') return `${entry.id}: key_id must be a non-empty string; got ${JSON.stringify(k)}`
+  }
+  if (entry.id === 'hosted-v1.6' || entry.id === 'hosted-v1.7') {
     const g = payload['goal_id']
-    if (typeof g !== 'string' || !GOAL_ID_RE.test(g)) {
+    const goalOptional = entry.id === 'hosted-v1.7' && (g === undefined || g === null)
+    if (!goalOptional && (typeof g !== 'string' || !GOAL_ID_RE.test(g))) {
       return `${entry.id}: goal_id must be "g-" + letters, digits, "-" or "_"; got ${JSON.stringify(g)}`
     }
     const h = payload['attribution_envelope_hash']
@@ -533,9 +595,10 @@ export function checkVersionSemantics(payload: Record<string, unknown>, entry: H
       return `${entry.id}: grant_oid must be a non-empty string; got ${JSON.stringify(g)}`
     }
   }
-  if (entry.id === 'hosted-v1.4') {
+  if (entry.id === 'hosted-v1.4' || entry.id === 'hosted-v1.7') {
     const a = payload['approver_oid']
-    if (typeof a !== 'string' || !OPERATOR_OID_RE.test(a)) {
+    const approverOptional = entry.id === 'hosted-v1.7' && (a === undefined || a === null)
+    if (!approverOptional && (typeof a !== 'string' || !OPERATOR_OID_RE.test(a))) {
       return `${entry.id}: approver_oid must be an operator OID ("oid-" + 64 lowercase hex); got ${JSON.stringify(a)}`
     }
   }
