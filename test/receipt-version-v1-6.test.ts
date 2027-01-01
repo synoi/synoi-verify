@@ -75,8 +75,8 @@ const sig16 = signOver(V1_6_FIELDS, v16)
 const e16 = getReceiptVersion('hosted-v1.6')
 const fieldsOf = (e: ReturnType<typeof getReceiptVersion>): string[] =>
   e && e.family === 'hosted-flat' ? [...e.required_fields, ...e.optional_fields].sort() : []
-ok('hosted-v1.6 is registered, explicit schema_version, status current',
-   e16?.family === 'hosted-flat' && e16.schema_version === 'hosted-v1.6' && e16.status === 'current', e16)
+ok('hosted-v1.6 is registered, explicit schema_version, status legacy (hosted-v1.7 is current)',
+   e16?.family === 'hosted-flat' && e16.schema_version === 'hosted-v1.6' && e16.status === 'legacy', e16)
 ok('hosted-v1.6 signs the hosted-v1.2 field set + goal_id + attribution_envelope_hash',
    JSON.stringify(fieldsOf(e16)) === JSON.stringify([...V1_6_FIELDS].sort()), fieldsOf(e16))
 ok('hosted-v1.6 required = hosted-v1.2 required + goal_id',
@@ -90,8 +90,9 @@ for (const id of ['hosted-v1.0', 'hosted-v1.1', 'hosted-v1.2', 'hosted-v1.3', 'h
 }
 // The vendored vectors/receipt-versions.json is a byte copy of synoi-gap's file, so it
 // is not edited here. synoi-gap registers hosted-v1.6 first; then re-vendor (deferred).
-ok('registry lists hosted-v1.6 last among the hosted ids',
-   RECEIPT_VERSION_REGISTRY.filter((e) => e.family === 'hosted-flat').map((e) => e.id).at(-1) === 'hosted-v1.6')
+ok('registry lists hosted-v1.6 second to last among the hosted ids (hosted-v1.7 is last)',
+   JSON.stringify(RECEIPT_VERSION_REGISTRY.filter((e) => e.family === 'hosted-flat').map((e) => e.id).slice(-2)) ===
+   JSON.stringify(['hosted-v1.6', 'hosted-v1.7']))
 
 // ── 2. A valid goal-bound receipt verifies ──────────────────────────────────
 const r16 = verifyReceiptSignature(v16, sig16, pubPem)
