@@ -15,7 +15,10 @@
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { verifyReceiptSignature, getReceiptVersion } from '../src/verify'
+// F5-03: verifyReceiptSignature now refuses hosted-v1.7 (it needs both signatures). This file tests the Ed25519 half
+// (registry rules, refusals, tamper checks), so it uses verifyReceiptEd25519Half under the old local name. The
+// hybrid and key_id rules are in receipt-version-v1-7-hybrid.test.ts.
+import { verifyReceiptEd25519Half as verifyReceiptSignature, getReceiptVersion } from '../src/verify'
 
 let passed = 0
 let failed = 0

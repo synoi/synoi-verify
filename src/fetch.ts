@@ -144,13 +144,18 @@ export async function fetchAndVerify(
   // 4. verify — BOTH must pass.
   const edResult  = verifyEd25519Raw(canonical, ed25519SignatureRaw, ed25519PublicKey)
   const mlDsaValid = await verifyMlDsaRaw(canonical, mlDsaSignatureRaw, mlDsaPublicKey)
-  const valid = edResult.valid && mlDsaValid
+
+  // hosted-v1.7 signs its own key_id (F5-03): it must name the key this gateway publishes, or a valid signature
+  // from some other key would pass as this gateway's.
+  const keyIdProblem = hostedV17KeyIdProblem(canonical, keyDoc.key_id)
+  const valid = edResult.valid && mlDsaValid && keyIdProblem === null
 
   let reason: string | undefined
   if (!valid) {
     const failed: string[] = []
     if (!edResult.valid) failed.push(`ed25519: ${edResult.reason ?? 'invalid'}`)
     if (!mlDsaValid)      failed.push('ml-dsa-65: signature does not match canonical payload under this public key')
+    if (keyIdProblem !== null) failed.push(keyIdProblem)
     reason = failed.join('; ')
   }
 
@@ -167,6 +172,21 @@ export async function fetchAndVerify(
     signer_key_id:          keyDoc.key_id ?? null,
     signer_key_fingerprint: ed25519KeyFingerprint(ed25519PublicKey),
   }
+}
+
+/** null when fine (not hosted-v1.7, or key_id matches); else the reason. Reads the signed bytes, not the row. */
+function hostedV17KeyIdProblem(canonical: string, publishedKeyId: string | undefined): string | null {
+  let signed: unknown
+  try { signed = JSON.parse(canonical) } catch { return null }
+  if (signed === null || typeof signed !== 'object') return null
+  const s = signed as Record<string, unknown>
+  if (s['schema_version'] !== 'hosted-v1.7') return null
+  if (typeof publishedKeyId !== 'string' || publishedKeyId.length === 0) {
+    return 'hosted-v1.7: /verify/pubkey returned no key_id to match the signed key_id against'
+  }
+  return s['key_id'] === publishedKeyId
+    ? null
+    : `hosted-v1.7: signed key_id ${JSON.stringify(s['key_id'])} does not match the published key_id ${JSON.stringify(publishedKeyId)}`
 }
 
 function makeFailure(

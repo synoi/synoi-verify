@@ -1,6 +1,8 @@
 export {
   jcsCanonicalize,
   verifyReceiptSignature,
+  verifyReceiptSignatureHybrid,
+  verifyReceiptEd25519Half,
   verifyEd25519Raw,
   verifyMlDsaRaw,
   canonicalPayload,
