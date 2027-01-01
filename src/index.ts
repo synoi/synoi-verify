@@ -1,6 +1,8 @@
 export {
   jcsCanonicalize,
   verifyReceiptSignature,
+  verifyReceiptSignatureHybrid,
+  verifyReceiptEd25519Half,
   verifyEd25519Raw,
   verifyMlDsaRaw,
   canonicalPayload,
@@ -19,6 +21,11 @@ export {
   HOSTED_V1_2_SCHEMA_VERSION,
   HOSTED_V1_3_SCHEMA_VERSION,
   HOSTED_V1_4_SCHEMA_VERSION,
+  HOSTED_V1_6_SCHEMA_VERSION,
+  HOSTED_V1_7_SCHEMA_VERSION,
+  CRYPTO_FIELDS_REFUSED_WHEN_UNSIGNED,
+  GOAL_ID_RE,
+  GOAL_FIELDS_REFUSED_WHEN_UNSIGNED,
   OPERATOR_OID_RE,
   REFUSED_WHEN_UNSIGNED,
   DEGRADED_REASON_CODES,
@@ -102,6 +109,15 @@ export {
   type ReceiptVerifyDetail,
   type AbsenceVerifyDetail,
 } from './bundle'
+
+export {
+  verifyJournalJoin,
+  type JoinJournalEntry,
+  type JoinReceipt,
+  type JoinFailure,
+  type JoinFailureCode,
+  type JournalJoinResult,
+} from './journal-join'
 
 export {
   renderReceiptResult,

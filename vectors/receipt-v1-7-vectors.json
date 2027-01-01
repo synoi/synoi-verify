@@ -1,0 +1,129 @@
+{
+  "$comment": "Conformance vectors for hosted-v1.7 crypto-agile receipts (Wave 3 fix pass 5, F4-01). Canonical bytes are RFC 8785 JCS over present non-null scalar signed fields (sorted keys, no whitespace), matching synoi-gateway test/receipt-v1-7-crypto-agility.test.ts.",
+  "format_version": 1,
+  "receipt_version": "hosted-v1.7",
+  "allowed_alg": "ed25519+ml-dsa-65",
+  "vectors": [
+    {
+      "id": "V17_ACCEPT",
+      "expect": "accept",
+      "description": "Valid hosted-v1.7 receipt with signed alg (ed25519+ml-dsa-65) and key_id.",
+      "receipt": {
+        "receipt_id": "mcp-v17-conformance-0001",
+        "tenant_id": "t-v17",
+        "decision": "allow",
+        "action_class": "read",
+        "risk_level": "low",
+        "oid_hex": "",
+        "recorded_at": 1767225600000,
+        "degraded": false,
+        "schema_version": "hosted-v1.7",
+        "integrity_grade": "A",
+        "alg": "ed25519+ml-dsa-65",
+        "key_id": "k-test-v17-01"
+      },
+      "canonical": "{\"action_class\":\"read\",\"alg\":\"ed25519+ml-dsa-65\",\"decision\":\"allow\",\"degraded\":false,\"integrity_grade\":\"A\",\"key_id\":\"k-test-v17-01\",\"oid_hex\":\"\",\"receipt_id\":\"mcp-v17-conformance-0001\",\"recorded_at\":1767225600000,\"risk_level\":\"low\",\"schema_version\":\"hosted-v1.7\",\"tenant_id\":\"t-v17\"}",
+      "canonical_sha256": "ea4f3a627591d6ddbff455ec86c917b6c6a8ba9ee8254b5b0e9df481768ca928"
+    },
+    {
+      "id": "V17_REFUSE_UNKNOWN_ALG",
+      "expect": "refuse",
+      "reason_code": "unknown_alg",
+      "description": "hosted-v1.7 receipt with an unknown algorithm (rsa-pss) must be refused.",
+      "receipt": {
+        "receipt_id": "mcp-v17-conformance-0001",
+        "tenant_id": "t-v17",
+        "decision": "allow",
+        "action_class": "read",
+        "risk_level": "low",
+        "oid_hex": "",
+        "recorded_at": 1767225600000,
+        "degraded": false,
+        "schema_version": "hosted-v1.7",
+        "integrity_grade": "A",
+        "alg": "rsa-pss",
+        "key_id": "k-test-v17-01"
+      }
+    },
+    {
+      "id": "V17_REFUSE_ALG_NONE",
+      "expect": "refuse",
+      "reason_code": "alg_none",
+      "description": "hosted-v1.7 receipt with alg \"none\" must be refused.",
+      "receipt": {
+        "receipt_id": "mcp-v17-conformance-0001",
+        "tenant_id": "t-v17",
+        "decision": "allow",
+        "action_class": "read",
+        "risk_level": "low",
+        "oid_hex": "",
+        "recorded_at": 1767225600000,
+        "degraded": false,
+        "schema_version": "hosted-v1.7",
+        "integrity_grade": "A",
+        "alg": "none",
+        "key_id": "k-test-v17-01"
+      }
+    },
+    {
+      "id": "V17_REFUSE_DOWNGRADE_ED25519",
+      "expect": "refuse",
+      "reason_code": "downgrade",
+      "description": "hosted-v1.7 receipt with single-alg \"ed25519\" downgrade must be refused.",
+      "receipt": {
+        "receipt_id": "mcp-v17-conformance-0001",
+        "tenant_id": "t-v17",
+        "decision": "allow",
+        "action_class": "read",
+        "risk_level": "low",
+        "oid_hex": "",
+        "recorded_at": 1767225600000,
+        "degraded": false,
+        "schema_version": "hosted-v1.7",
+        "integrity_grade": "A",
+        "alg": "ed25519",
+        "key_id": "k-test-v17-01"
+      }
+    },
+    {
+      "id": "V16_REFUSE_CARRYING_ALG",
+      "expect": "refuse",
+      "reason_code": "unsigned_crypto_field",
+      "description": "Legacy hosted-v1.6 receipt carrying alg (not signed by v1.6) must be refused.",
+      "receipt": {
+        "receipt_id": "r",
+        "tenant_id": "t",
+        "decision": "allow",
+        "action_class": "read",
+        "risk_level": "low",
+        "oid_hex": "",
+        "recorded_at": 1,
+        "degraded": false,
+        "schema_version": "hosted-v1.6",
+        "integrity_grade": "A",
+        "goal_id": "g-a",
+        "alg": "ed25519+ml-dsa-65"
+      }
+    },
+    {
+      "id": "V16_REFUSE_CARRYING_KEY_ID",
+      "expect": "refuse",
+      "reason_code": "unsigned_crypto_field",
+      "description": "Legacy hosted-v1.6 receipt carrying key_id (not signed by v1.6) must be refused.",
+      "receipt": {
+        "receipt_id": "r",
+        "tenant_id": "t",
+        "decision": "allow",
+        "action_class": "read",
+        "risk_level": "low",
+        "oid_hex": "",
+        "recorded_at": 1,
+        "degraded": false,
+        "schema_version": "hosted-v1.6",
+        "integrity_grade": "A",
+        "goal_id": "g-a",
+        "key_id": "k-test-v17-01"
+      }
+    }
+  ]
+}

@@ -126,6 +126,11 @@ export function verifyEd25519Raw(
  * `{ valid: false, reason: '...' }` on any failure (with the first candidate's
  * canonical_payload when it could be built). Never throws.
  *
+ * hosted-v1.7 names `ed25519+ml-dsa-65` inside the signed bytes, so an Ed25519 check alone is not a full
+ * verification of it. This function REFUSES a hosted-v1.7 receipt (F5-03); use `verifyReceiptSignatureHybrid`,
+ * which checks both signatures. `verifyReceiptEd25519Half` is the Ed25519 check by itself, for callers that do
+ * the ML-DSA-65 check themselves.
+ *
  * NODE-ONLY: uses node:crypto. This is the v1 (flat) path. Browser bundles use
  * @synoi/verify/browser, which does not include this function.
  */
@@ -133,6 +138,50 @@ export function verifyReceiptSignature(
   payload:       Record<string, unknown>,
   signatureHex:  string,
   publicKeyPem:  string,
+  expectedKeyId?: string,
+): VerifyResult {
+  const res = verifyReceiptEd25519Half(payload, signatureHex, publicKeyPem, expectedKeyId)
+  if (res.valid && res.version === 'hosted-v1.7') {
+    return {
+      ...res,
+      valid:  false,
+      reason: 'hosted-v1.7 needs the ML-DSA-65 signature as well as the Ed25519 signature: use verifyReceiptSignatureHybrid',
+    }
+  }
+  return res
+}
+
+/**
+ * Hybrid check of a flat hosted receipt: the Ed25519 signature (as `verifyReceiptEd25519Half`) AND the ML-DSA-65
+ * signature over the same canonical bytes must both verify. For hosted-v1.7, when `expectedKeyId` is given, the
+ * signed `key_id` must equal it. Never throws.
+ */
+export async function verifyReceiptSignatureHybrid(
+  payload:          Record<string, unknown>,
+  ed25519Hex:       string,
+  mlDsaB64:         string,
+  ed25519PublicKey: string,
+  mlDsaPublicKeyB64: string,
+  expectedKeyId?:   string,
+): Promise<VerifyResult> {
+  const res = verifyReceiptEd25519Half(payload, ed25519Hex, ed25519PublicKey, expectedKeyId)
+  if (!res.valid) return res
+  const mlOk = await verifyMlDsaRaw(res.canonical_payload, mlDsaB64, mlDsaPublicKeyB64)
+  if (!mlOk) {
+    return { ...res, valid: false, reason: 'ml-dsa-65: signature does not match canonical payload under this public key' }
+  }
+  return res
+}
+
+/**
+ * The Ed25519 half of the flat hosted check (see `verifyReceiptSignature` for the rules it applies). For
+ * hosted-v1.7 a `true` result is NOT a full verification: the ML-DSA-65 half is still required.
+ */
+export function verifyReceiptEd25519Half(
+  payload:       Record<string, unknown>,
+  signatureHex:  string,
+  publicKeyPem:  string,
+  expectedKeyId?: string,
 ): VerifyResult {
   const fail = (reason: string, canonical = ''): VerifyResult =>
     ({ valid: false, canonical_payload: canonical, algorithm: 'Ed25519', reason })
@@ -154,6 +203,10 @@ export function verifyReceiptSignature(
     const semantic = checkVersionSemantics(payload, entry)
     if (semantic !== null) {
       failures.push(semantic)
+      continue
+    }
+    if (entry.id === 'hosted-v1.7' && expectedKeyId !== undefined && payload['key_id'] !== expectedKeyId) {
+      failures.push(`${entry.id}: signed key_id ${JSON.stringify(payload['key_id'])} does not match the expected key id ${JSON.stringify(expectedKeyId)}`)
       continue
     }
     const res = verifyEd25519Raw(c.canonical_payload, signatureHex, publicKeyPem)
