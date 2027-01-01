@@ -99,7 +99,7 @@ for (const id of ['hosted-v1.0', 'hosted-v1.1', 'hosted-v1.2', 'hosted-v1.3']) {
 }
 ok('registry hosted ids: v1.0, v1.1, v1.2, v1.3, v1.4',
    JSON.stringify(RECEIPT_VERSION_REGISTRY.filter((e) => e.family === 'hosted-flat').map((e) => e.id)) ===
-   JSON.stringify(['hosted-v1.0', 'hosted-v1.1', 'hosted-v1.2', 'hosted-v1.3', 'hosted-v1.4', 'hosted-v1.6']))
+   JSON.stringify(['hosted-v1.0', 'hosted-v1.1', 'hosted-v1.2', 'hosted-v1.3', 'hosted-v1.4', 'hosted-v1.6', 'hosted-v1.7']))
 {
   const vend = JSON.parse(readFileSync(resolve(__dirname, '..', 'vectors', 'receipt-versions.json'), 'utf8')) as {
     versions: Array<{ id: string; schema_version: string | null; required_fields: string[]; optional_fields: string[] }>
